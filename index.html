@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TeachMate</title>
+<!-- CryptoJS for password hashing -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+<style>
+/* Global */
+body { 
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; 
+    margin: 0; 
+    padding: 0; 
+    background: #f1f5f9; 
+    color: #1e3a8a; 
+}
+.hidden { display: none; }
+.card { 
+    background: white; 
+    padding: 24px; 
+    border-radius: 16px; 
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1); 
+    max-width: 600px; 
+    margin: 24px auto; 
+    transition: transform 0.3s ease, box-shadow 0.3s ease; 
+}
+.card:hover { 
+    transform: translateY(-4px); 
+    box-shadow: 0 12px 32px rgba(0,0,0,0.15); 
+}
+
+/* Enhanced Splash Screen */
+#splash { 
+    position: fixed; 
+    top: 0; 
+    left: 0; 
+    width: 100%; 
+    height: 100%; 
+    background: linear-gradient(135deg, #3b82f6, #7dd3fc, #1e3a8a); 
+    background-size: 200% 200%; 
+    display: flex; 
+    flex-direction: column; 
+    justify-content: center; 
+    align-items: center; 
+    z-index: 1000; 
+    color: white; 
+    animation: gradientShift 5s ease infinite, fadeIn 1s ease-in; 
+}
+#splash-avatar { 
+    width: 180px; 
+    height: 180px; 
+    background: white; 
+    border-radius: 50%; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    font-size: 90px; 
+    color: #3b82f6; 
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3), inset 0 0 10px rgba(255,255,255,0.2); 
+    margin-bottom: 24px; 
+    animation: bounce 2s ease infinite; 
+}
+#splash h1 { 
+    font-size: 3em; 
+    text-shadow: 0 4px 12px rgba(0,0,0,0.4); 
+    animation: glow 1.5s ease-in-out infinite alternate; 
+}
+#splash p { 
+    font-size: 1.2em; 
+    opacity: 0.8; 
+    animation: fadeIn 2s ease-in; 
+}
+
+/* Animations */
+@keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+@keyframes glow {
+    from { text-shadow: 0 0 10px rgba(255,255,255,0.5), 0 4px 12px rgba(0,0,0,0.4); }
+    to { text-shadow: 0 0 20px rgba(59,130,246,0.8), 0 4px 12px rgba(0,0,0,0.4); }
+}
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Buttons and Inputs */
+input, select, button { 
+    width: 100%; 
+    padding: 12px; 
+    margin: 10px 0; 
+    border-radius: 8px; 
+    border: 1px solid #bfdbfe; 
+    font-size: 1em; 
+    font-family: inherit; 
+    transition: border-color 0.3s ease, box-shadow 0.3s ease; 
+}
+input:focus, select:focus { 
+    outline: none; 
+    border-color: #3b82f6; 
+    box-shadow: 0 0 8px rgba(59,130,246,0.3); 
+}
+button { 
+    background: linear-gradient(135deg, #3b82f6, #60a5fa); 
+    color: white; 
+    border: none; 
+    cursor: pointer; 
+    font-weight: 600; 
+    transition: background 0.3s ease, transform 0.2s ease; 
+}
+button:hover { 
+    background: linear-gradient(135deg, #60a5fa, #3b82f6); 
+    transform: translateY(-2px); 
+}
+.nav-button { 
+    display: block; 
+    margin: 12px 0; 
+    padding: 14px; 
+    font-size: 1.1em; 
+}
+.forgot-password { 
+    color: #3b82f6; 
+    text-align: center; 
+    cursor: pointer; 
+    text-decoration: none; 
+    font-size: 0.95em; 
+    transition: color 0.3s ease; 
+}
+.forgot-password:hover { 
+    color: #1e3a8a; 
+    text-decoration: underline; 
+}
+.delete-btn, .edit-phone-btn { 
+    background: #ef4444; 
+    padding: 8px; 
+    margin: 5px; 
+    width: auto; 
+    display: inline-block; 
+}
+.delete-btn:hover { 
+    background: #dc2626; 
+}
+.edit-phone-btn { 
+    background: #22c55e; 
+}
+.edit-phone-btn:hover { 
+    background: #16a34a; 
+}
+
+/* Header */
+#header { 
+    background: linear-gradient(135deg, #3b82f6, #60a5fa); 
+    color: white; 
+    padding: 20px; 
+    border-radius: 16px; 
+    text-align: center; 
+    box-shadow: 0 6px 16px rgba(0,0,0,0.1); 
+    margin: 16px; 
+}
+#clock { 
+    font-size: 1.3em; 
+    background: #dbeafe; 
+    color: #1e3a8a; 
+    padding: 8px 16px; 
+    border-radius: 12px; 
+    display: inline-block; 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1); 
+    animation: pulse 2s infinite ease-in-out; 
+}
+
+/* Clock Animation */
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+}
+
+/* Tables */
+table { 
+    width: 100%; 
+    border-collapse: separate; 
+    border-spacing: 0; 
+    margin: 16px 0; 
+    font-size: 0.95em; 
+    background: white; 
+    border-radius: 12px; 
+    overflow: hidden; 
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1); 
+}
+th, td { 
+    padding: 12px 16px; 
+    text-align: left; 
+    border-bottom: 1px solid #e5e7eb; 
+    line-height: 1.5; 
+}
+th { 
+    background: linear-gradient(135deg, #3b82f6, #60a5fa); 
+    color: white; 
+    font-weight: 600; 
+}
+tr:nth-child(even) { 
+    background: #f8fafc; 
+}
+tr:nth-child(odd) { 
+    background: #eff6ff; 
+}
+tr:hover { 
+    background: #dbeafe; 
+    transition: background 0.2s ease; 
+}
+
+/* Attendance */
+.present { color: #22c55e; font-weight: 600; }
+.absent { color: #ef4444; font-weight: 600; }
+
+/* Results */
+.good { color: #22c55e; font-weight: 600; }
+.average { color: #f97316; font-weight: 600; }
+.poor { color: #ef4444; font-weight: 600; }
+
+/* Fees */
+.paid { color: #22c55e; font-weight: 600; }
+.unpaid { color: #ef4444; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- Enhanced Splash Screen -->
+<div id="splash">
+    <div id="splash-avatar">👩‍🏫</div>
+    <h1>Welcome to TeachMate</h1>
+    <p>Your Ultimate Classroom Companion</p>
+</div>
+
+<!-- Login/Register -->
+<div id="login" class="card hidden">
+    <h2>Login / Register</h2>
+    <input type="text" id="teacher-email" placeholder="Email">
+    <input type="password" id="teacher-password" placeholder="Password">
+    <button onclick="loginTeacher()">Login</button>
+    <button onclick="registerTeacher()">Register</button>
+    <p class="forgot-password" onclick="resetPassword()">Forgot Password?</p>
+    <p id="login-error" style="color:#ef4444;"></p>
+</div>
+
+<!-- Dashboard -->
+<div id="dashboard" class="hidden">
+    <div id="header">
+        <h2 id="welcome"></h2>
+        <div id="clock"></div>
+    </div>
+    <button class="nav-button" onclick="showSection('class-management')">Class Management</button>
+    <button class="nav-button" onclick="showSection('attendance')">Attendance Register</button>
+    <button class="nav-button" onclick="showSection('results')">Results Tracking</button>
+    <button class="nav-button" onclick="showSection('fees')">Fees Tracking (ZMW)</button>
+    <button class="nav-button" onclick="logout()">Logout</button>
+</div>
+
+<!-- Class Management -->
+<div id="class-management" class="hidden card">
+    <h2>Class Management</h2>
+    <input type="text" id="new-class" placeholder="Class Name (e.g., Grade 9A)">
+    <button onclick="createClass()">Create Class</button>
+    <select id="select-class" onchange="loadStudents()"><option value="">Select Class</option></select>
+    <h3>Add Student</h3>
+    <input type="text" id="student-id" placeholder="Student ID">
+    <input type="text" id="student-name" placeholder="Student Name">
+    <input type="tel" id="student-phone" placeholder="Parent Phone Number (+260 format, optional)" pattern="\+260[0-9]{9}">
+    <button onclick="addStudent()">Add Student</button>
+    <p style="font-size:0.9em;color:#1e3a8a;">Parent phone numbers allow teachers to contact parents for updates or issues.</p>
+    <h3>Students List</h3>
+    <ul id="students-list"></ul>
+</div>
+
+<!-- Attendance -->
+<div id="attendance" class="hidden card">
+    <h2>Attendance Register</h2>
+    <select id="attendance-class" onchange="loadAttendanceStudents()"></select>
+    <table id="attendance-table">
+        <thead><tr><th>ID</th><th>Name</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+    </table>
+    <button onclick="saveAttendance()">Save Attendance</button>
+    <button onclick="clearAttendance()">Clear Attendance</button>
+    <h3>View History by Student ID</h3>
+    <input type="text" id="search-student-id" placeholder="Student ID">
+    <button onclick="viewAttendanceHistory()">View History</button>
+    <div id="attendance-history"></div>
+</div>
+
+<!-- Results -->
+<div id="results" class="hidden card">
+    <h2>Results Tracking</h2>
+    <select id="results-class" onchange="loadResultsStudents()"></select>
+    <input type="text" id="subject" placeholder="Subject">
+    <input type="text" id="test-name" placeholder="Test Name">
+    <input type="date" id="test-date">
+    <table id="results-table">
+        <thead><tr><th>ID</th><th>Name</th><th>Score</th></tr></thead>
+        <tbody></tbody>
+    </table>
+    <button onclick="saveResults()">Save Results</button>
+    <h3>View Results History by Student ID</h3>
+    <input type="text" id="results-search-student-id" placeholder="Student ID">
+    <button onclick="viewResultsHistory()">View History</button>
+    <div id="results-history"></div>
+</div>
+
+<!-- Fees Tracking -->
+<div id="fees" class="hidden card">
+    <h2>Fees Tracking (ZMW)</h2>
+    <select id="fees-class" onchange="loadFeesStudents()"><option value="">Select Class</option></select>
+    <table id="fees-table">
+        <thead><tr><th>ID</th><th>Name</th><th>Amount (ZMW)</th><th>Paid</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+    </table>
+    <button onclick="saveFees()">Save Fees</button>
+    <h3>View Fees History Across Classes</h3>
+    <input type="text" id="fees-search-student-id" placeholder="Student ID">
+    <button onclick="viewFeesHistory()">View History</button>
+    <div id="fees-history"></div>
+</div>
+
+<script>
+let currentTeacher = null;
+let clockInterval = null;
+const today = new Date().toISOString().split('T')[0];
+
+// Initialize app
+window.addEventListener('load', () => {
+    console.log('App initializing...');
+    initStorage();
+    const splash = document.getElementById('splash');
+    const login = document.getElementById('login');
+    if (!splash || !login) {
+        console.error('Splash or login element missing');
+        return;
+    }
+    console.log('Showing splash screen');
+    splash.style.display = 'flex';
+    splash.style.opacity = '1';
+    setTimeout(() => {
+        console.log('Fading out splash');
+        splash.style.transition = 'opacity 1s';
+        splash.style.opacity = '0';
+        setTimeout(() => {
+            console.log('Showing login screen');
+            splash.style.display = 'none';
+            login.classList.remove('hidden');
+            history.replaceState({view: 'login'}, '', '#login');
+        }, 1000);
+    }, 3000);
+});
+
+// Initialize localStorage
+function initStorage() {
+    try {
+        if (!localStorage.getItem('teachers')) localStorage.setItem('teachers', JSON.stringify({}));
+        if (!localStorage.getItem('classes')) localStorage.setItem('classes', JSON.stringify([]));
+        if (!localStorage.getItem('students')) localStorage.setItem('students', JSON.stringify({}));
+        if (!localStorage.getItem('attendance')) localStorage.setItem('attendance', JSON.stringify({}));
+        if (!localStorage.getItem('results')) localStorage.setItem('results', JSON.stringify({}));
+        if (!localStorage.getItem('fees')) localStorage.setItem('fees', JSON.stringify({}));
+        console.log('localStorage initialized successfully');
+    } catch (error) {
+        console.error('Error initializing localStorage:', error);
+        document.getElementById('login-error').innerText = 'Error initializing app';
+    }
+}
+
+// Clock
+function startClock() {
+    console.log('Starting clock');
+    const clock = document.getElementById('clock');
+    if (clockInterval) clearInterval(clockInterval);
+    clockInterval = setInterval(() => {
+        try {
+            clock.innerText = new Date().toLocaleTimeString();
+            console.log('Clock updated:', clock.innerText);
+        } catch (error) {
+            console.error('Error updating clock:', error);
+        }
+    }, 1000);
+}
+
+// Register
+function registerTeacher() {
+    console.log('Register teacher called');
+    const email = document.getElementById('teacher-email').value.trim();
+    const pass = document.getElementById('teacher-password').value.trim();
+    const error = document.getElementById('login-error');
+    if (!email || !pass) {
+        error.innerText = "Fill all fields";
+        console.warn('Registration failed: Empty email or password');
+        return;
+    }
+    try {
+        const hashedPass = CryptoJS.SHA256(pass).toString();
+        const teachers = JSON.parse(localStorage.getItem('teachers')) || {};
+        if (teachers[email]) {
+            error.innerText = "Teacher exists";
+            console.warn('Registration failed: Teacher exists', email);
+            return;
+        }
+        teachers[email] = { hashedPass };
+        localStorage.setItem('teachers', JSON.stringify(teachers));
+        alert("Teacher registered! Now login");
+        document.getElementById('teacher-email').value = '';
+        document.getElementById('teacher-password').value = '';
+        error.innerText = '';
+        console.log('Registration successful for:', email);
+    } catch (error) {
+        console.error('Registration error:', error);
+        error.innerText = 'Error registering teacher';
+    }
+}
+
+// Login
+function loginTeacher() {
+    console.log('Login teacher called');
+    const email = document.getElementById('teacher-email').value.trim();
+    const pass = document.getElementById('teacher-password').value.trim();
+    const error = document.getElementById('login-error');
+    if (!email || !pass) {
+        error.innerText = "Fill all fields";
+        console.warn('Login failed: Empty email or password');
+        return;
+    }
+    try {
+        const hashedPass = CryptoJS.SHA256(pass).toString();
+        const teachers = JSON.parse(localStorage.getItem('teachers')) || {};
+        if (teachers[email] && teachers[email].hashedPass === hashedPass) {
+            currentTeacher = email;
+            document.getElementById('login').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('welcome').innerText = `Welcome, ${currentTeacher}`;
+            startClock();
+            loadClasses();
+            history.pushState({view: 'dashboard'}, '', '#dashboard');
+            error.innerText = 'Login successful';
+            console.log('Login successful for:', email);
+        } else {
+            error.innerText = "Invalid credentials";
+            console.warn('Login failed: Invalid credentials for', email);
+        }
+    } catch (error) {
+        console.error('Login error:', error);
+        error.innerText = 'Error logging in';
+    }
+}
+
+// Password Reset
+function resetPassword() {
+    console.log('Password reset called');
+    const error = document.getElementById('login-error');
+    error.innerText = 'Password reset not available offline.';
+    console.log('Password reset attempted in offline mode');
+}
+
+// Logout
+function logout() {
+    console.log('Logout called');
+    try {
+        currentTeacher = null;
+        document.getElementById('dashboard').classList.add('hidden');
+        document.getElementById('login').classList.remove('hidden');
+        hideAllSections();
+        history.pushState({view: 'login'}, '', '#login');
+        if (clockInterval) {
+            clearInterval(clockInterval);
+            clockInterval = null;
+        }
+        console.log('Logout successful');
+    } catch (error) {
+        console.error('Logout error:', error);
+        document.getElementById('login-error').innerText = 'Error logging out';
+    }
+}
+
+// Sections
+function showSection(section) {
+    console.log('Showing section:', section);
+    try {
+        hideAllSections();
+        document.getElementById(section).classList.remove('hidden');
+        if (section === 'attendance') loadAttendanceClasses();
+        if (section === 'results') loadResultsClasses();
+        if (section === 'fees') loadFeesClasses();
+        history.pushState({view: section}, '', `#${section}`);
+    } catch (error) {
+        console.error('Error showing section:', error);
+    }
+}
+function hideAllSections() {
+    console.log('Hiding all sections');
+    ['class-management', 'attendance', 'results', 'fees'].forEach(id => {
+        try {
+            document.getElementById(id).classList.add('hidden');
+        } catch (error) {
+            console.error('Error hiding section:', id, error);
+        }
+    });
+}
+
+// Back/forward handling
+window.addEventListener('popstate', function(event) {
+    console.log('Popstate event:', event.state);
+    try {
+        const view = event.state ? event.state.view : 'login';
+        if (view === 'login') {
+            logout();
+        } else if (currentTeacher) {
+            document.getElementById('login').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            hideAllSections();
+            if (view !== 'dashboard') {
+                document.getElementById(view).classList.remove('hidden');
+                if (view === 'attendance') loadAttendanceClasses();
+                if (view === 'results') loadResultsClasses();
+                if (view === 'fees') loadFeesClasses();
+            }
+        } else {
+            history.pushState({view: 'login'}, '', '#login');
+        }
+    } catch (error) {
+        console.error('Popstate error:', error);
+        document.getElementById('dashboard').classList.add('hidden');
+        document.getElementById('login').classList.remove('hidden');
+        hideAllSections();
+    }
+});
+
+// Class Management
+function loadClasses() {
+    console.log('Loading classes');
+    try {
+        const classes = JSON.parse(localStorage.getItem('classes')) || [];
+        ['select-class', 'attendance-class', 'results-class', 'fees-class'].forEach(sel => {
+            const select = document.getElementById(sel);
+            if (select) {
+                select.innerHTML = '<option value="">Select Class</option>';
+                classes.forEach(cls => {
+                    select.innerHTML += `<option value="${cls}">${cls}</option>`;
+                });
+            }
+        });
+        console.log('Loaded classes:', classes);
+    } catch (error) {
+        console.error('Error loading classes:', error);
+    }
+}
+
+function createClass() {
+    console.log('Creating class');
+    try {
+        const className = document.getElementById('new-class').value.trim();
+        if (!className) {
+            alert('Enter a class name');
+            console.warn('Class creation failed: No class name');
+            return;
+        }
+        let classes = JSON.parse(localStorage.getItem('classes')) || [];
+        if (!classes.includes(className)) {
+            classes.push(className);
+            localStorage.setItem('classes', JSON.stringify(classes));
+            let students = JSON.parse(localStorage.getItem('students')) || {};
+            students[className] = [];
+            localStorage.setItem('students', JSON.stringify(students));
+            let attendance = JSON.parse(localStorage.getItem('attendance')) || {};
+            attendance[className] = {};
+            localStorage.setItem('attendance', JSON.stringify(attendance));
+            let results = JSON.parse(localStorage.getItem('results')) || {};
+            results[className] = {};
+            localStorage.setItem('results', JSON.stringify(results));
+            let fees = JSON.parse(localStorage.getItem('fees')) || {};
+            fees[className] = {};
+            localStorage.setItem('fees', JSON.stringify(fees));
+            loadClasses();
+            console.log('Created class:', className);
+        } else {
+            alert('Class already exists');
+            console.warn('Class creation failed: Class exists', className);
+        }
+        document.getElementById('new-class').value = '';
+    } catch (error) {
+        console.error('Error creating class:', error);
+        alert('Error creating class');
+    }
+}
+
+function loadStudents() {
+    console.log('Loading students');
+    try {
+        const className = document.getElementById('select-class').value;
+        const list = document.getElementById('students-list');
+        list.innerHTML = '';
+        if (!className) {
+            list.innerHTML = '<li>No class selected</li>';
+            console.log('No class selected for students');
+            return;
+        }
+        const students = JSON.parse(localStorage.getItem('students')) || {};
+        const classStudents = Array.isArray(students[className]) ? students[className] : [];
+        if (classStudents.length === 0) {
+            list.innerHTML = '<li>No students found</li>';
+            console.log('No students found for', className);
+        } else {
+            classStudents.forEach(s => {
+                if (s && s.id && s.name) {
+                    const phone = s.phone ? `<a href="tel:${s.phone}">${s.phone}</a>` : 'No phone';
+                    list.innerHTML += `<li>${s.id} - ${s.name} (Phone: ${phone}) 
+                        <button class="edit-phone-btn" onclick="editStudentPhone('${className}', '${s.id}')">Edit Phone</button>
+                        <button class="delete-btn" onclick="deleteStudent('${className}', '${s.id}')">Delete</button></li>`;
+                }
+            });
+            console.log('Loaded students for', className, ':', classStudents);
+        }
+    } catch (error) {
+        console.error('Error loading students:', error);
+        document.getElementById('students-list').innerHTML = '<li>Error loading students</li>';
+    }
+}
+
+function addStudent() {
+    console.log('Adding student');
+    try {
+        const className = document.getElementById('select-class').value;
+        const id = document.getElementById('student-id').value.trim();
+        const name = document.getElementById('student-name').value.trim();
+        const phone = document.getElementById('student-phone').value.trim();
+        if (!className) {
+            alert('Please select a class');
+            console.warn('Student addition failed: No class selected');
+            return;
+        }
+        if (!id || !name) {
+            alert('Fill Student ID and Name');
+            console.warn('Student addition failed: Missing ID or name');
+            return;
+        }
+        if (phone && !/\+260[0-9]{9}/.test(phone)) {
+            alert('Phone number must be in +260 format (e.g., +260123456789)');
+            console.warn('Student addition failed: Invalid phone format', phone);
+            return;
+        }
+        let students = JSON.parse(localStorage.getItem('students')) || {};
+        let classStudents = Array.isArray(students[className]) ? students[className] : [];
+        if (classStudents.find(s => s && s.id === id)) {
+            alert('Student ID already exists');
+            console.warn('Student addition failed: Duplicate ID', id);
+            return;
+        }
+        classStudents.push({ id, name, phone });
+        students[className] = classStudents;
+        localStorage.setItem('students', JSON.stringify(students));
+        console.log('Saved student:', { id, name, phone }, 'to', className);
+        document.getElementById('student-id').value = '';
+        document.getElementById('student-name').value = '';
+        document.getElementById('student-phone').value = '';
+        loadStudents();
+    } catch (error) {
+        console.error('Error adding student:', error);
+        alert('Error adding student');
+    }
+}
+
+function editStudentPhone(className, studentId) {
+    console.log('Editing phone for student:', studentId, 'in', className);
+    try {
+        const newPhone = prompt('Enter new parent phone number (+260 format, optional):', '');
+        if (newPhone && !/\+260[0-9]{9}/.test(newPhone)) {
+            alert('Phone number must be in +260 format (e.g., +260123456789)');
+            console.warn('Phone edit failed: Invalid phone format', newPhone);
+            return;
+        }
+        let students = JSON.parse(localStorage.getItem('students')) || {};
+        let classStudents = Array.isArray(students[className]) ? students[className] : [];
+        const student = classStudents.find(s => s && s.id === studentId);
+        if (student) {
+            student.phone = newPhone || '';
+            students[className] = classStudents;
+            localStorage.setItem('students', JSON.stringify(students));
+            console.log('Updated phone for student:', studentId, 'to', newPhone);
+            loadStudents();
+        } else {
+            alert('Student not found');
+            console.warn('Phone edit failed: Student not found', studentId);
+        }
+    } catch (error) {
+        console.error('Error editing student phone:', error);
+        alert('Error editing phone number');
+    }
+}
+
+function deleteStudent(className, studentId) {
+    console.log('Deleting student:', studentId, 'from', className);
+    try {
+        if (!confirm(`Are you sure you want to delete student ${studentId} from ${className}? This will remove their attendance, results, and fees data.`)) {
+            console.log('Deletion cancelled for student:', studentId);
+            return;
+        }
+        let students = JSON.parse(localStorage.getItem('students')) || {};
+        let classStudents = Array.isArray(students[className]) ? students[className] : [];
+        students[className] = classStudents.filter(s => s && s.id !== studentId);
+        localStorage.setItem('students', JSON.stringify(students));
+        
+        // Clean up attendance
+        let attendance = JSON.parse(localStorage.getItem('attendance')) || {};
+        if (attendance[className]) {
+            Object.keys(attendance[className]).forEach(date => {
+                attendance[className][date] = attendance[className][date].filter(rec => rec.id !== studentId);
+            });
+            localStorage.setItem('attendance', JSON.stringify(attendance));
+        }
+        
+        // Clean up results
+        let results = JSON.parse(localStorage.getItem('results')) || {};
+        if (results[className]) {
+            Object.keys(results[className]).forEach(subject => {
+                Object.keys(results[className][subject]).forEach(test => {
+                    delete results[className][subject][test].scores[studentId];
+                });
+            });
+            localStorage.setItem('results', JSON.stringify(results));
+        }
+        
+        // Clean up fees
+        let fees = JSON.parse(localStorage.getItem('fees')) || {};
+        if (fees[className]) {
+            delete fees[className][studentId];
+            localStorage.setItem('fees', JSON.stringify(fees));
+        }
+        
+        console.log('Deleted student:', studentId, 'from', className);
+        loadStudents();
+    } catch (error) {
+        console.error('Error deleting student:', error);
+        alert('Error deleting student');
+    }
+}
+
+// Attendance
+function loadAttendanceClasses() {
+    console.log('Loading attendance classes');
+    loadClasses();
+}
+function loadAttendanceStudents() {
+    console.log('Loading attendance students');
+    try {
+        const className = document.getElementById('attendance-class').value;
+        const tbody = document.querySelector('#attendance-table tbody');
+        tbody.innerHTML = '';
+        if (!className) {
+            console.log('No class selected for attendance');
+            return;
+        }
+        const students = JSON.parse(localStorage.getItem('students'))[className] || [];
+        students.forEach(s => {
+            if (s && s.id && s.name) {
+                tbody.innerHTML += `<tr>
+                    <td>${s.id}</td>
+                    <td>${s.name}</td>
+                    <td>
+                        <select data-id="${s.id}">
+                            <option value="">Select</option>
+                            <option value="present">Present ✅</option>
+                            <option value="absent">Absent ❌</option>
+                        </select>
+                    </td>
+                </tr>`;
+            }
+        });
+        console.log('Loaded attendance students for', className);
+    } catch (error) {
+        console.error('Error loading attendance students:', error);
+    }
+}
+
+function saveAttendance() {
+    console.log('Saving attendance');
+    try {
+        const className = document.getElementById('attendance-class').value;
+        if (!className) {
+            alert('Select a class');
+            console.warn('Attendance save failed: No class selected');
+            return;
+        }
+        const attendance = JSON.parse(localStorage.getItem('attendance')) || {};
+        const date = today;
+        if (!attendance[className]) attendance[className] = {};
+        attendance[className][date] = [];
+        document.querySelectorAll('#attendance-table select').forEach(sel => {
+            if (sel.value) {
+                attendance[className][date].push({ id: sel.dataset.id, present: sel.value === 'present' });
+            }
+        });
+        localStorage.setItem('attendance', JSON.stringify(attendance));
+        alert('Attendance saved for ' + date);
+        loadAttendanceStudents();
+        console.log('Saved attendance for', className, 'on', date);
+    } catch (error) {
+        console.error('Error saving attendance:', error);
+        alert('Error saving attendance');
+    }
+}
+
+function clearAttendance() {
+    console.log('Clearing attendance');
+    try {
+        document.querySelectorAll('#attendance-table select').forEach(sel => sel.value = '');
+        console.log('Cleared attendance selections');
+    } catch (error) {
+        console.error('Error clearing attendance:', error);
+    }
+}
+
+function viewAttendanceHistory() {
+    console.log('Viewing attendance history');
+    try {
+        const className = document.getElementById('attendance-class').value;
+        if (!className) {
+            alert('Select a class');
+            console.warn('Attendance history failed: No class selected');
+            return;
+        }
+        const studentId = document.getElementById('search-student-id').value.trim();
+        const historyDiv = document.getElementById('attendance-history');
+        const attendance = JSON.parse(localStorage.getItem('attendance'))[className] || {};
+        const students = JSON.parse(localStorage.getItem('students'))[className] || [];
+        let output = '<table><thead><tr><th>Date</th><th>ID</th><th>Name</th><th>Status</th></tr></thead><tbody>';
+        let found = false;
+        Object.keys(attendance).forEach(d => {
+            attendance[d].forEach(rec => {
+                if (!studentId || rec.id === studentId) {
+                    found = true;
+                    const stu = students.find(s => s && s.id === rec.id);
+                    const status = rec.present ? '<span class="present">Present ✅</span>' : '<span class="absent">Absent ❌</span>';
+                    output += `<tr><td>${d}</td><td>${rec.id}</td><td>${stu ? stu.name : ''}</td><td>${status}</td></tr>`;
+                }
+            });
+        });
+        if (!found) output += '<tr><td colspan="4">No attendance records found</td></tr>';
+        output += '</tbody></table>';
+        historyDiv.innerHTML = output;
+        console.log('Displayed attendance history for', studentId || 'all', 'in', className);
+    } catch (error) {
+        console.error('Error viewing attendance history:', error);
+        document.getElementById('attendance-history').innerHTML = '<p>Error loading history</p>';
+    }
+}
+
+// Results
+function loadResultsClasses() {
+    console.log('Loading results classes');
+    loadClasses();
+}
+function loadResultsStudents() {
+    console.log('Loading results students');
+    try {
+        const className = document.getElementById('results-class').value;
+        const tbody = document.querySelector('#results-table tbody');
+        tbody.innerHTML = '';
+        if (!className) {
+            console.log('No class selected for results');
+            return;
+        }
+        const students = JSON.parse(localStorage.getItem('students'))[className] || [];
+        students.forEach(s => {
+            if (s && s.id && s.name) {
+                tbody.innerHTML += `<tr>
+                    <td>${s.id}</td>
+                    <td>${s.name}</td>
+                    <td><input type="number" min="0" max="100" data-id="${s.id}" placeholder="0-100"></td>
+                </tr>`;
+            }
+        });
+        console.log('Loaded results students for', className);
+    } catch (error) {
+        console.error('Error loading results students:', error);
+    }
+}
+
+function saveResults() {
+    console.log('Saving results');
+    try {
+        const className = document.getElementById('results-class').value;
+        const subject = document.getElementById('subject').value.trim();
+        const testName = document.getElementById('test-name').value.trim();
+        const date = document.getElementById('test-date').value || today;
+        if (!className || !subject || !testName) {
+            alert('Fill all fields');
+            console.warn('Results save failed: Missing fields');
+            return;
+        }
+        let results = JSON.parse(localStorage.getItem('results')) || {};
+        if (!results[className]) results[className] = {};
+        if (!results[className][subject]) results[className][subject] = {};
+        results[className][subject][testName] = { date, scores: {} };
+        document.querySelectorAll('#results-table input[type="number"]').forEach(inp => {
+            const score = parseInt(inp.value);
+            if (!isNaN(score)) results[className][subject][testName].scores[inp.dataset.id] = score;
+        });
+        localStorage.setItem('results', JSON.stringify(results));
+        alert('Results saved for ' + testName + ' on ' + date);
+        loadResultsStudents();
+        document.getElementById('subject').value = '';
+        document.getElementById('test-name').value = '';
+        document.getElementById('test-date').value = '';
+        console.log('Saved results for', testName, 'in', className);
+    } catch (error) {
+        console.error('Error saving results:', error);
+        alert('Error saving results');
+    }
+}
+
+function viewResultsHistory() {
+    console.log('Viewing results history');
+    try {
+        const className = document.getElementById('results-class').value;
+        if (!className) {
+            alert('Select a class');
+            console.warn('Results history failed: No class selected');
+            return;
+        }
+        const studentId = document.getElementById('results-search-student-id').value.trim();
+        const historyDiv = document.getElementById('results-history');
+        const results = JSON.parse(localStorage.getItem('results'))[className] || {};
+        const students = JSON.parse(localStorage.getItem('students'))[className] || [];
+        let output = '<table><thead><tr><th>Date</th><th>Subject</th><th>Test</th><th>ID</th><th>Name</th><th>Score</th><th>Remarks</th></tr></thead><tbody>';
+        let found = false;
+        Object.keys(results).forEach(subject => {
+            Object.keys(results[subject]).forEach(test => {
+                const testData = results[subject][test];
+                Object.keys(testData.scores).forEach(id => {
+                    if (!studentId || id === studentId) {
+                        found = true;
+                        const stu = students.find(s => s && s.id === id);
+                        const score = testData.scores[id];
+                        let remark = score >= 75 ? '<span class="good">Excellent</span>' : 
+                                     score >= 50 ? '<span class="average">Average</span>' : 
+                                     '<span class="poor">Poor</span>';
+                        output += `<tr><td>${testData.date}</td><td>${subject}</td><td>${test}</td><td>${id}</td><td>${stu ? stu.name : ''}</td><td>${score}</td><td>${remark}</td></tr>`;
+                    }
+                });
+            });
+        });
+        if (!found) output += '<tr><td colspan="7">No results found</td></tr>';
+        output += '</tbody></table>';
+        historyDiv.innerHTML = output;
+        console.log('Displayed results history for', studentId || 'all', 'in', className);
+    } catch (error) {
+        console.error('Error viewing results history:', error);
+        document.getElementById('results-history').innerHTML = '<p>Error loading history</p>';
+    }
+}
+
+// Fees Tracking
+function loadFeesClasses() {
+    console.log('Loading fees classes');
+    loadClasses();
+}
+function loadFeesStudents() {
+    console.log('Loading fees students');
+    try {
+        const className = document.getElementById('fees-class').value;
+        const tbody = document.querySelector('#fees-table tbody');
+        tbody.innerHTML = '';
+        if (!className) {
+            console.log('No class selected for fees');
+            return;
+        }
+        const students = JSON.parse(localStorage.getItem('students'))[className] || [];
+        const fees = JSON.parse(localStorage.getItem('fees'))[className] || {};
+        students.forEach(s => {
+            if (s && s.id && s.name) {
+                const feeData = fees[s.id] || { amount: 0, paid: false, date: '' };
+                const status = feeData.paid ? '<span class="paid">Paid ✅</span>' : '<span class="unpaid">Unpaid ❌</span>';
+                tbody.innerHTML += `<tr>
+                    <td>${s.id}</td>
+                    <td>${s.name}</td>
+                    <td><input type="number" data-id="${s.id}" value="${feeData.amount || ''}" placeholder="Amount (ZMW)"></td>
+                    <td><input type="checkbox" data-id="${s.id}" ${feeData.paid ? 'checked' : ''}></td>
+                    <td>${status}</td>
+                </tr>`;
+            }
+        });
+        console.log('Loaded fees students for', className);
+    } catch (error) {
+        console.error('Error loading fees students:', error);
+    }
+}
+
+function saveFees() {
+    console.log('Saving fees');
+    try {
+        const className = document.getElementById('fees-class').value;
+        if (!className) {
+            alert('Select a class');
+            console.warn('Fees save failed: No class selected');
+            return;
+        }
+        let fees = JSON.parse(localStorage.getItem('fees')) || {};
+        if (!fees[className]) fees[className] = {};
+        document.querySelectorAll('#fees-table input[type="number"]').forEach(inp => {
+            const id = inp.dataset.id;
+            const amount = parseInt(inp.value) || 0;
+            const paidCheckbox = document.querySelector(`#fees-table input[type="checkbox"][data-id="${id}"]`);
+            const paid = paidCheckbox.checked;
+            const date = paid && !fees[className][id]?.paid ? today : (fees[className][id]?.date || '');
+            fees[className][id] = { amount, paid, date };
+        });
+        localStorage.setItem('fees', JSON.stringify(fees));
+        alert('Fees saved for ' + className);
+        loadFeesStudents();
+        console.log('Saved fees for', className);
+    } catch (error) {
+        console.error('Error saving fees:', error);
+        alert('Error saving fees');
+    }
+}
+
+function viewFeesHistory() {
+    console.log('Viewing fees history across classes');
+    try {
+        const studentId = document.getElementById('fees-search-student-id').value.trim();
+        if (!studentId) {
+            alert('Enter Student ID');
+            console.warn('Fees history failed: No student ID');
+            return;
+        }
+        const fees = JSON.parse(localStorage.getItem('fees')) || {};
+        const students = JSON.parse(localStorage.getItem('students')) || {};
+        const historyDiv = document.getElementById('fees-history');
+        let output = '<table><thead><tr><th>Date</th><th>Class</th><th>ID</th><th>Name</th><th>Amount (ZMW)</th><th>Status</th></tr></thead><tbody>';
+        let found = false;
+        Object.keys(fees).forEach(className => {
+            const feeData = fees[className][studentId];
+            const classStudents = students[className] || [];
+            const stu = classStudents.find(s => s && s.id === studentId);
+            if (feeData && feeData.date) {
+                found = true;
+                const status = feeData.paid ? '<span class="paid">Paid ✅</span>' : '<span class="unpaid">Unpaid ❌</span>';
+                output += `<tr><td>${feeData.date}</td><td>${className}</td><td>${studentId}</td><td>${stu ? stu.name : 'Unknown'}</td><td>${feeData.amount} ZMW</td><td>${status}</td></tr>`;
+            }
+        });
+        if (!found) output += '<tr><td colspan="6">No fees records found</td></tr>';
+        output += '</tbody></table>';
+        historyDiv.innerHTML = output;
+        console.log('Displayed fees history for', studentId, 'across all classes');
+    } catch (error) {
+        console.error('Error viewing fees history:', error);
+        document.getElementById('fees-history').innerHTML = '<p>Error loading history</p>';
+    }
+}
+
+// PWA Service Worker
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        console.log('Registering service worker');
+        navigator.serviceWorker.register('service-worker.js')
+            .then(reg => console.log('Service Worker registered'))
+            .catch(err => console.error('Service Worker registration failed:', err));
+    });
+}
+</script>
+</body>
+</html>
